@@ -57,7 +57,12 @@
   </div>
   <div class="box">
     <h2 style="margin:0 0 6px">🌍 Everyone's levels</h2>
-    <p class="muted" style="margin:0">Coming soon: post your ✅ levels and play levels other people made.</p>
+    <div class="row" style="display:flex;gap:6px;margin-bottom:8px">
+      <input id="codeIn" maxlength="4" placeholder="CODE" style="width:110px;text-transform:uppercase;padding:6px 10px;border-radius:12px;border:3px solid var(--line);background:#0003;font-weight:700;letter-spacing:2px">
+      <button class="btn" id="codeBtn">▶ Play code</button>
+      <span id="codeMsg" class="muted"></span>
+    </div>
+    <div id="everyone"></div>
   </div>
   <div class="box muted">
     <b>How to play:</b> A / D walks left and right and moves the <b>left painting</b>. W / S walks forward and back and moves the
@@ -80,9 +85,12 @@
   </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <script src="level.js"></script>
 <script src="physics.js"></script>
 <script src="art.js"></script>
+<script src="online.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

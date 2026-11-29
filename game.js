@@ -4,7 +4,7 @@
   const $ = (id) => document.getElementById(id);
 
   let levels = L.loadLevels(localStorage.getItem(L.SAVE_KEY));
-  let run = null, playing = -1, testMode = false, last = 0;
+  let run = null, playing = -1, testMode = false, online = null, last = 0;
   const keys = {};
   const stick = { x: 0, y: 0 };
   let touchJump = false;
@@ -15,6 +15,7 @@
     $('play').style.display = 'none'; $('home').style.display = '';
     levels = L.loadLevels(localStorage.getItem(L.SAVE_KEY));
     const box = $('myLevels'); box.innerHTML = '';
+    loadEveryone();
     if (!levels.length) { box.innerHTML = '<p class="muted">No levels yet! Make one in the level maker.</p>'; return; }
     levels.forEach((lv, i) => {
       const row = document.createElement('div'); row.className = 'lv';
@@ -30,6 +31,39 @@
       box.appendChild(row);
     });
   }
+
+  // ---------- everyone's levels ----------
+  function onlineRow(e) {
+    const row = document.createElement('div'); row.className = 'lv';
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = e.name; // textContent: names are never HTML
+    const cd = document.createElement('span'); cd.className = 'muted'; cd.textContent = e.code;
+    const play = document.createElement('button'); play.className = 'btn'; play.textContent = '▶ Play';
+    play.onclick = () => startOnline(e);
+    row.appendChild(nm); row.appendChild(cd); row.appendChild(play);
+    return row;
+  }
+  async function loadEveryone() {
+    const box = $('everyone');
+    if (!window.RuinOnline || !RuinOnline.available()) { box.innerHTML = '<p class="muted">Can\'t reach the level server.</p>'; return; }
+    box.innerHTML = '<p class="muted">Loading…</p>';
+    try {
+      const list = await RuinOnline.newest(30);
+      box.innerHTML = '';
+      if (!list.length) box.innerHTML = '<p class="muted">No posted levels yet. Be the first! Beat your level in the maker and press 🌍 Post.</p>';
+      for (const e of list) box.appendChild(onlineRow(e));
+    } catch (err) { box.innerHTML = ''; const p = document.createElement('p'); p.className = 'muted'; p.textContent = err.message; box.appendChild(p); }
+  }
+  async function playCode(code) {
+    const msg = $('codeMsg'); msg.textContent = '';
+    if (!window.RuinOnline || !RuinOnline.available()) { msg.textContent = 'Can\'t reach the level server.'; return; }
+    try {
+      const e = await RuinOnline.get(code);
+      if (!e) { msg.textContent = 'No level with that code.'; return; }
+      startOnline(e);
+    } catch (err) { msg.textContent = err.message; }
+  }
+  $('codeBtn').onclick = () => playCode($('codeIn').value);
+  $('codeIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') playCode($('codeIn').value); });
 
   // ---------- 3D ----------
   let renderer = null, scene = null, camera = null, templeGroup = null, explorer = null, lantern = null;
@@ -112,7 +146,16 @@
     levels = L.loadLevels(localStorage.getItem(L.SAVE_KEY));
     const lv = levels[i];
     if (!lv || !L.checkLevel(lv).ok) { showHome(); return; }
-    playing = i; testMode = test;
+    playing = i; testMode = test; online = null;
+    begin(lv);
+  }
+  function startOnline(e) {
+    playing = -1; testMode = false; online = e;
+    begin(e.level);
+  }
+  function restart() { if (online) startOnline(online); else startLevel(playing, testMode); }
+
+  function begin(lv) {
     run = P.newRun(lv);
     $('home').style.display = 'none'; $('play').style.display = 'flex';
     $('winMsg').style.display = 'none';
@@ -165,13 +208,14 @@
     if (testMode) {
       const all = L.loadLevels(localStorage.getItem(L.SAVE_KEY));
       if (all[playing]) { all[playing].beaten = true; localStorage.setItem(L.SAVE_KEY, L.saveLevels(all)); }
-      extra = '<p>✅ You beat your own level! It can be posted when posting comes out.</p>';
+      extra = '<p>✅ You beat your own level! Now you can 🌍 Post it in the maker.</p>';
     }
     m.innerHTML = '<h2>🏆 You escaped!</h2><p>Time: ' + fmt(run.time) + '</p>' + extra +
+      (online ? '<p class="muted">Level code: ' + online.code + '</p>' : '') +
       '<button class="btn" id="againBtn">🔄 Play again</button> ' +
       (testMode ? '<a class="btn" href="maker.html?edit=' + playing + '">🛠 Back to the maker</a>' : '<button class="btn" id="homeBtn">🏠 Home</button>');
     m.style.display = 'block';
-    $('againBtn').onclick = () => startLevel(playing, testMode);
+    $('againBtn').onclick = restart;
     if ($('homeBtn')) $('homeBtn').onclick = quit;
   }
 
@@ -180,14 +224,14 @@
     run = null; history.replaceState(null, '', 'index.html'); showHome();
   }
   $('quitBtn').onclick = quit;
-  $('restartBtn').onclick = () => startLevel(playing, testMode);
+  $('restartBtn').onclick = restart;
 
   // ---------- controls ----------
   window.addEventListener('keydown', (e) => {
     if (!run) return;
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
     keys[e.code] = true;
-    if (e.code === 'KeyR') startLevel(playing, testMode);
+    if (e.code === 'KeyR') restart();
   });
   window.addEventListener('keyup', (e) => { keys[e.code] = false; });
   window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
@@ -216,6 +260,7 @@
   const q = new URLSearchParams(location.search);
   const ti = parseInt(q.get('test'), 10);
   if (ti >= 0) startLevel(ti, true); else showHome();
+  if (q.get('code')) playCode(q.get('code'));
   requestAnimationFrame(frame);
-  window.RuinGame = { run: () => run, keys, start: startLevel };
+  window.RuinGame = { run: () => run, keys, start: startLevel, startOnline };
 })();

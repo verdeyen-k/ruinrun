@@ -94,9 +94,62 @@
     return rowsOk(lv.left, PAINT.H, PAINT.W, PAINT_CHARS) && rowsOk(lv.right, PAINT.H, PAINT.W, PAINT_CHARS);
   }
 
+  const CODE_RE = /^[A-Z2-9]{4}$/;
   function clean(lv) {
-    return { v: 1, name: typeof lv.name === 'string' ? lv.name.slice(0, 24) : '',
+    const out = { v: 1, name: typeof lv.name === 'string' ? lv.name.slice(0, 24) : '',
       temple: lv.temple.map((l) => l.slice()), left: lv.left.slice(), right: lv.right.slice(), beaten: lv.beaten === true };
+    if (typeof lv.posted === 'string' && CODE_RE.test(lv.posted)) out.posted = lv.posted;
+    return out;
+  }
+
+  // ---------- posting: one long string, and level names ----------
+  const PACKED_LENGTH = TEMPLE.W * TEMPLE.D * TEMPLE.H + 2 * PAINT.W * PAINT.H;
+  function packLevel(lv) {
+    return lv.temple.map((layer) => layer.join('')).join('') + lv.left.join('') + lv.right.join('');
+  }
+  function unpackLevel(str, name) {
+    if (typeof str !== 'string' || str.length !== PACKED_LENGTH) return null;
+    const lv = newLevel();
+    let i = 0;
+    const take = (n) => { const out = str.slice(i, i + n); i += n; return out; };
+    for (let y = 0; y < TEMPLE.H; y++) for (let z = 0; z < TEMPLE.D; z++) lv.temple[y][z] = take(TEMPLE.W);
+    for (let r = 0; r < PAINT.H; r++) lv.left[r] = take(PAINT.W);
+    for (let r = 0; r < PAINT.H; r++) lv.right[r] = take(PAINT.W);
+    lv.name = typeof name === 'string' ? name.slice(0, 24) : '';
+    return validLevel(lv) ? lv : null;
+  }
+
+  function cleanName(name) { return String(name || '').replace(/\s+/g, ' ').trim(); }
+
+  // Bad-word blocker. Words are written with repeated letters squashed ("ass" -> "as" is why short words are whole-word only).
+  const BAD_ANYWHERE = ['fuck', 'fuk', 'shit', 'cunt', 'bitch', 'biatch', 'niger', 'niga', 'whore', 'slut', 'pusy', 'penis',
+    'vagina', 'porn', 'twat', 'wank', 'bastard', 'retard', 'nazi', 'hitler', 'dick', 'fag', 'dildo', 'horny', 'nude',
+    'naked', 'motherf', 'stfu', 'wtf', 'jerkof', 'testic', 'scrot', 'semen', 'erect', 'orgasm', 'kilyourself', 'kilurself'];
+  const BAD_WORDS = ['ass', 'asshole', 'arse', 'rape', 'raped', 'rapist', 'cock', 'cum', 'tit', 'tits', 'titty', 'hoe', 'hoes',
+    'kys', 'sex', 'sexy', 'boob', 'boobs', 'anal', 'anus', 'butthole', 'damn', 'crap', 'piss', 'prick', 'bollocks', 'bugger'];
+  const LEET = { '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '8': 'b', '@': 'a', '$': 's', '!': 'i', '|': 'i' };
+  const squash = (w) => w.replace(/(.)\1+/g, '$1');
+  function matchesAt(text, word, i) {
+    for (let k = 0; k < word.length; k++) { const c = text[i + k]; if (c !== word[k] && c !== '*') return false; }
+    return true;
+  }
+  function hasBadWord(name) {
+    const low = [...name.toLowerCase()].map((c) => LEET[c] || c).join('');
+    const squished = squash(low.replace(/[^a-z*]/g, ''));
+    for (const w of BAD_ANYWHERE) {
+      const sw = squash(w);
+      for (let i = 0; i + sw.length <= squished.length; i++) if (matchesAt(squished, sw, i)) return true;
+    }
+    const words = low.split(/[^a-z*]+/).filter(Boolean);
+    return words.some((w) => BAD_WORDS.includes(w) || BAD_WORDS.includes(squash(w)) || BAD_WORDS.some((b) => b.length === w.length && matchesAt(w, b, 0) && w.includes('*') && w.replace(/\*/g, '').length));
+  }
+
+  function nameProblem(name) {
+    const n = cleanName(name);
+    if (!n) return 'Give your level a name first';
+    if (n.length > 24) return 'That name is too long (24 letters max)';
+    if (hasBadWord(n)) return 'That name has a word that isn\'t allowed. Try another name';
+    return null;
   }
 
   function loadLevels(text) {
@@ -108,5 +161,6 @@
 
   function saveLevels(levels) { return JSON.stringify(levels); }
 
-  return { TEMPLE, PAINT, SAVE_KEY, WORLD_NAMES, newLevel, getCell, setCell, find, checkLevel, loadLevels, saveLevels, validLevel };
+  return { TEMPLE, PAINT, SAVE_KEY, WORLD_NAMES, PACKED_LENGTH, CODE_RE, newLevel, getCell, setCell, find, checkLevel, loadLevels,
+    saveLevels, validLevel, packLevel, unpackLevel, cleanName, nameProblem };
 });

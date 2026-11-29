@@ -73,3 +73,40 @@ test('loadLevels drops junk and broken levels', () => {
   assert.strictEqual(back.length, 1);
   assert.strictEqual(back[0].name, 'Snake Temple');
 });
+
+test('pack and unpack a level', () => {
+  const lv = L.newLevel();
+  L.setCell(lv, 'temple', { x: 3, y: 2, z: 5 }, 'D');
+  L.setCell(lv, 'right', { c: 39, r: 0 }, 'E');
+  const s = L.packLevel(lv);
+  assert.strictEqual(s.length, L.PACKED_LENGTH);
+  assert.strictEqual(L.PACKED_LENGTH, 2496);
+  const back = L.unpackLevel(s, 'Snake Temple');
+  assert.deepStrictEqual(back.temple, lv.temple);
+  assert.deepStrictEqual(back.left, lv.left);
+  assert.deepStrictEqual(back.right, lv.right);
+  assert.strictEqual(back.name, 'Snake Temple');
+  assert.strictEqual(L.unpackLevel(s.slice(1), 'x'), null);
+  assert.strictEqual(L.unpackLevel('X' + s.slice(1), 'x'), null);
+  assert.strictEqual(L.unpackLevel(42, 'x'), null);
+});
+
+test('level names: blank and bad words are blocked, normal names are fine', () => {
+  assert.strictEqual(L.nameProblem('Snake Temple'), null);
+  for (const ok of ['Grape Classic', 'Peacock Sussex', 'Assassin Temple', 'Canal of Doom', 'Mississippi', 'Hello Title'])
+    assert.strictEqual(L.nameProblem(ok), null, ok);
+  assert.ok(L.nameProblem('   '));
+  assert.ok(L.nameProblem('x'.repeat(25)));
+  for (const bad of ['shit temple', 'SH1T', 's h i t', 'fuuuuck', 'big ass', 'f*ck']) {
+    assert.ok(L.nameProblem(bad), 'should block: ' + bad);
+  }
+  assert.strictEqual(L.cleanName('  Snake    Temple  '), 'Snake Temple');
+});
+
+test('posted code survives save/load, junk code dropped', () => {
+  const a = L.newLevel(); a.posted = 'AB2C';
+  const b = L.newLevel(); b.posted = 'nope!';
+  const back = L.loadLevels(L.saveLevels([a, b]));
+  assert.strictEqual(back[0].posted, 'AB2C');
+  assert.strictEqual(back[1].posted, undefined);
+});

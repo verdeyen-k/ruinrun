@@ -27,7 +27,14 @@ There are no ready-made levels: **you make them!** Press **🛠 Make levels**.
 - Every world needs one start and one end before you can test.
 - Press **▶ Test**. Beat your level and it gets a ✅.
 
-Levels are saved in your browser. **Coming soon:** posting your ✅ levels so everyone can play them.
+Levels are saved in your browser.
+
+## Posting levels 🌍
+- Beat your level to get a ✅, give it a name, and press **🌍 Post** in the maker. You get a 4-letter **code**.
+- Everyone can play it from **Everyone's levels** on the home page (the 30 newest), or by typing the code.
+- Posted levels **can't be changed or deleted** from the website, so nobody can mess up your level. Change your level,
+  beat it again and post it again to make a new version with a new code.
+- Names can be up to 24 letters. A bad-word blocker stops rude names.
 
 ## Controls
 - Keyboard: W A S D (or arrows), Space to jump, R to restart.
@@ -39,4 +46,5 @@ Levels are saved in your browser. **Coming soon:** posting your ✅ levels so ev
 - `level.js`: how levels are saved and checked
 - `physics.js`: walking, jumping, spikes and winning
 - `art.js`: drawing the paintings and the 3D temple
+- `online.js`: posting levels and getting everyone's levels (Firebase, under `ruinrun/levels/<CODE>`)
 - `tests/`: run with `node --test tests/`

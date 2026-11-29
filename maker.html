@@ -54,7 +54,8 @@
         <button class="btn" id="undoBtn">↩ Undo</button>
         <button class="btn" id="delBtn">🗑 Delete</button>
       </div>
-      <p class="muted">Beat your level in Test to get a ✅. Only ✅ levels can be posted (coming soon).</p>
+      <div class="row" style="margin-top:8px"><button class="btn go" id="postBtn">🌍 Post</button></div>
+      <p class="muted" id="postMsg"></p>
     </div>
   </div>
   <div class="box">
@@ -65,8 +66,11 @@
   </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <script src="level.js"></script>
 <script src="art.js"></script>
+<script src="online.js"></script>
 <script src="maker.js"></script>
 </body>
 </html>

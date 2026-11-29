@@ -35,7 +35,34 @@
       box.appendChild(b);
     });
     $('name').value = level().name;
+    drawPost();
   }
+
+  // ---------- posting ----------
+  let posting = false;
+  function drawPost() {
+    const lv = level(), b = $('postBtn'), m = $('postMsg');
+    b.disabled = posting || !lv.beaten;
+    b.style.opacity = b.disabled ? 0.45 : 1;
+    if (posting) m.textContent = 'Posting…';
+    else if (lv.posted && lv.beaten) m.textContent = '🌍 Posted! Code: ' + lv.posted + '. Change it and beat it again to post a new version.';
+    else if (!lv.beaten) m.textContent = 'Beat your level in ▶ Test to get a ✅. Then you can post it for everyone.' + (lv.posted ? ' (Your old version is still posted as ' + lv.posted + '.)' : '');
+    else m.textContent = 'Ready to post! Everyone on the website will be able to play it, and posted levels can\'t be changed.';
+  }
+  $('postBtn').onclick = async () => {
+    const lv = level();
+    if (lv.posted && lv.beaten) { say('This version is already posted as ' + lv.posted + '.'); return; }
+    const problem = L.nameProblem(lv.name);
+    if (problem) { say(problem + '.'); $('name').focus(); return; }
+    if (!window.RuinOnline || !RuinOnline.available()) { say("Can't reach the level server."); return; }
+    if (!confirm('Post "' + L.cleanName(lv.name) + '" for everyone? Posted levels can\'t be changed.')) return;
+    posting = true; drawPost();
+    try {
+      const code = await RuinOnline.post(lv);
+      lv.posted = code; save(); say('');
+    } catch (e) { say(e.message); }
+    posting = false; drawList();
+  };
   $('newBtn').onclick = () => { levels.push(L.newLevel()); cur = levels.length - 1; undo = []; save(); refreshAll(); };
   $('name').oninput = () => { level().name = $('name').value.slice(0, 24); save(); drawList(); $('name').focus(); };
   $('delBtn').onclick = () => {

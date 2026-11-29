@@ -61,3 +61,11 @@ The kid (Oscar) came up with this on 2026-11-28; Kris OK'd typed level names. **
 
 ## Not in step 1
 Online posting, sounds, moving platforms, more piece types.
+
+## Step 2 as built (2026-11-28, Oscar: "add posting")
+- 🌍 Post in the maker, only for ✅ levels with a name that passes `nameProblem` (1–24 letters, bad-word blocker).
+- Stored at `ruinrun/levels/<CODE>` = `{v: 1, name, data: packLevel (2496 chars), created: server time}`.
+- **(my call)** Posted levels can't be overwritten or deleted from the website (the database rules allow creating only);
+  a grown-up can delete one in the Firebase console. Changing a level and beating it again posts a new code.
+- Home: code box + the 30 newest (`orderByChild('created').limitToLast(30)`). Levels with broken data or a blocked name are skipped.
+- The rules in `database.rules.json` check the code, name length, data length and letters, and the time. Kris deploys them.
